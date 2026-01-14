@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatWeb IA</title>
+<style>
+:root {
+    --bg-color: #f8f9fa;
+    --container-bg: #ffffff;
+    --primary-color: #2d3436;
+    --accent-color: #0984e3;
+    --text-main: #2d3436;
+    --text-muted: #636e72;
+    --border-color: #dfe6e9;
+    --user-msg-bg: #0984e3;
+    --ia-msg-bg: #f1f2f6;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+h3 { margin-bottom: 20px; font-weight: 300; letter-spacing: 1px; color: var(--primary-color); text-transform: uppercase; font-size: 1.2rem; }
+
+#chat-container {
+    width: 100%;
+    max-width: 700px;
+    background: var(--container-bg);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    height: 80vh;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+}
+
+#messages {
+    flex: 1;
+    padding: 25px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    scroll-behavior: smooth;
+}
+
+#messages div {
+    max-width: 85%;
+    padding: 12px 18px;
+    border-radius: 18px;
+    line-height: 1.5;
+    font-size: 0.95rem;
+    position: relative;
+    word-wrap: break-word;
+}
+
+#messages div.user {
+    align-self: flex-end;
+    background-color: var(--user-msg-bg);
+    color: white;
+    border-bottom-right-radius: 4px;
+    text-align: left;
+    font-weight: normal;
+}
+
+#messages div:not(.user) {
+    align-self: flex-start;
+    background-color: var(--ia-msg-bg);
+    color: var(--text-main);
+    border-bottom-left-radius: 4px;
+}
+
+#messages a { color: var(--accent-color); text-decoration: none; font-weight: 600; }
+#messages a:hover { text-decoration: underline; }
+
+#input-area {
+    display: flex;
+    padding: 20px;
+    background: #fff;
+    border-top: 1px solid var(--border-color);
+    gap: 12px;
+}
+
+#message-input {
+    flex: 1;
+    padding: 14px 20px;
+    border: 1px solid var(--border-color);
+    border-radius: 25px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    font-size: 1rem;
+    background: #fdfdfd;
+}
+
+#message-input:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 3px rgba(9, 132, 227, 0.1);
+}
+
+button {
+    padding: 0 25px;
+    background-color: var(--accent-color);
+    color: white;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.2s, transform 0.1s;
+    font-size: 0.9rem;
+}
+
+button:hover { background-color: #0873c4; }
+button:active { transform: scale(0.98); }
+
+#messages::-webkit-scrollbar { width: 6px; }
+#messages::-webkit-scrollbar-track { background: transparent; }
+#messages::-webkit-scrollbar-thumb { background: #dcdde1; border-radius: 10px; }
+#messages::-webkit-scrollbar-thumb:hover { background: #bdc3c7; }
+
+.commandes {
+    margin-top: 20px;
+    max-width: 700px;
+    background: #f1f2f6;
+    border: 1px solid #dfe6e9;
+    border-radius: 12px;
+    padding: 15px;
+    font-size: 0.9rem;
+    color: #2d3436;
+}
+
+.commandes h4 { margin-bottom: 10px; color: #0984e3; }
+.commandes ul { list-style-type: none; padding-left: 0; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<h3>ChatWeb IA 🤖</h3>
+
+<div id="chat-container">
+    <div id="messages"></div>
+    <div id="input-area">
+        <input id="message-input" placeholder="Écris un message..." autocomplete="off">
+        <button onclick="envoyer()">Envoyer</button>
+    </div>
+</div>
+
+<div class="commandes">
+    <h4>💡 Commandes disponibles :</h4>
+    <ul>
+        <li><b>Email :</b> <code>email(adresse@example.com) = Ton message ici</code></li>
+        <li><b>Apprendre :</b> <code>apprend(question) = réponse</code></li>
+        <li><b>Recherche Google :</b> <code>cherche(ta question ici)</code></li>
+    </ul>
+    <p>Exemple : <code>apprend(Bonjour) = Salut !</code></p>
+</div>
+
+<script>
+const input = document.getElementById("message-input");
+const messages = document.getElementById("messages");
+
+async function envoyer() {
+    const text = input.value.trim();
+    if (!text) return;
+
+    messages.innerHTML += `<div class="user">${text}</div>`;
+    input.value = "";
+    messages.scrollTop = messages.scrollHeight;
+
+    const data = new FormData();
+    data.append("message", text);
+
+    // Assure-toi que chat.php est dans le même dossier
+    const res = await fetch("chat.php", { method: "POST", body: data });
+    const rep = await res.text();
+
+    messages.innerHTML += `<div>${rep}</div>`;
+    messages.scrollTop = messages.scrollHeight;
+}
+
+input.addEventListener("keydown", e => {
+    if (e.key === "Enter") envoyer();
+});
+</script>
+
+</body>
+</html>
